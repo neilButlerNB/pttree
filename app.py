@@ -10,13 +10,13 @@ headings = fa[0]
 fa = fa[1:]
 family = {}
 for x in fa:
-    family[x[2]]={'Name':x[1].replace(' ','\n'),'DoB':x[3],'DoD':x[4],'Layer':int(x[5]),'Parent1':x[7],'Parent2':x[9],1926:x[10],1911:x[11],1901:x[12],'Marriage':x[14]}
+    family[x[2]]={'Name':x[1].replace(' ','\n'),'DoB':x[3],'DoD':x[4],'Layer':int(x[5]),'Parent1':x[7],'Parent2':x[9],1926:x[10],1911:x[11],1901:x[12],'Marriage':x[14],'Birth':x[15]}
 
 for x in fa:
     if x[7]!='' and x[7] not in family:
-        family[x[7]]={'Name':x[7],'DoB':'?','DoD':'?','Layer':int(x[5])+1,'Parent1':'','Parent2':'',1926:'',1911:'',1901:'','Marriage':''}
+        family[x[7]]={'Name':x[7],'DoB':'?','DoD':'?','Layer':int(x[5])+1,'Parent1':'','Parent2':'',1926:'',1911:'',1901:'','Marriage':'','Birth':''}
     if x[9]!='' and x[9] not in family:
-        family[x[9]]={'Name':x[9],'DoB':'?','DoD':'?','Layer':int(x[5])+1,'Parent1':'','Parent2':'',1926:'',1911:'',1901:'','Marriage':''}
+        family[x[9]]={'Name':x[9],'DoB':'?','DoD':'?','Layer':int(x[5])+1,'Parent1':'','Parent2':'',1926:'',1911:'',1901:'','Marriage':'','Birth':''}
 
 
 
@@ -130,14 +130,16 @@ G = nx.Graph()
 
 for item in family:
     ls = []
-    if family[item][1901] not in ['','n/a']:
+    if family[item][1901] not in [' ','','n/a']:
         ls.append(('1901',family[item][1901]))
-    if family[item][1911] not in ['','n/a']:
+    if family[item][1911] not in [' ','','n/a']:
         ls.append(('1911',family[item][1911]))
-    if family[item][1926] not in ['','n/a']:
+    if family[item][1926] not in [' ','','n/a']:
         ls.append(('1926',family[item][1926]))
-    if family[item]['Marriage'] not in ['','n/a']:
+    if family[item]['Marriage'] not in [' ','','n/a']:
         ls.append(('Marriage',family[item]['Marriage']))
+    if family[item]['Birth'] not in [' ','','n/a']:
+        ls.append(('Birth',family[item]['Birth']))
     if item!='':
         G.add_node(item, label=family[item]['Name']+'\n'+family[item]['DoB']+'-'+family[item]['DoD'],links = ls)
 
