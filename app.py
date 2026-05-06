@@ -10,7 +10,7 @@ headings = fa[0]
 fa = fa[1:]
 family = {}
 for x in fa:
-    family[x[2]]={'Name':x[1].replace(' ','\n'),'DoB':x[3],'DoD':x[4],'Layer':int(x[5]),'Parent1':x[7],'Parent2':x[9],1926:x[10],1911:x[11],1901:x[12],'Marriage':x[14],'Birth':x[15]}
+    family[x[2]]={'Name':x[1],'DoB':x[3],'DoD':x[4],'Layer':int(x[5]),'Parent1':x[7],'Parent2':x[9],1926:x[10],1911:x[11],1901:x[12],'Marriage':x[14],'Birth':x[15]}
 
 for x in fa:
     if x[7]!='' and x[7] not in family:
@@ -124,6 +124,8 @@ for i in range(toplayer):
 
 
 
+
+
 G = nx.Graph()
 
 
@@ -141,7 +143,7 @@ for item in family:
     if family[item]['Birth'] not in [' ','','n/a']:
         ls.append(('Birth',family[item]['Birth']))
     if item!='':
-        G.add_node(item, label=family[item]['Name']+'\n'+family[item]['DoB']+'-'+family[item]['DoD'],links = ls)
+        G.add_node(item, label=family[item]['Name']+' '+family[item]['DoB']+'-'+family[item]['DoD'],links = ls)
 
 
 
@@ -165,6 +167,19 @@ for x in family:
     if family[x]['Layer']==0:
         positions[x] = (positions[x][0]/2,8)
         positions[x+'up'] = (positions[x][0],7.5)
+
+
+positions['pb1'] = (-16,8)
+positions['pb1up'] = (-16,7.5)
+positions['tb1'] = (12,8)
+positions['tb1up'] = (12,7.5)
+positions['nb1'] = (-28,7)
+positions['nb1down'] = (-28,7.5)
+positions['nb1up'] = (-28,6.5)
+positions['ab1'] = (-36,7)
+positions['ab1up'] = (-36,6.5)
+
+positions = {x:(-positions[x][1],positions[x][0]) for x in positions}
 
 label_nodes =     [n for n in G.nodes if G.nodes[n].get('label', '') != '' and positions.get(n)]
 connector_nodes = [n for n in G.nodes if G.nodes[n].get('label', '') == '' and positions.get(n)]
@@ -223,14 +238,14 @@ def build_traces(selected_nodes):
             ey += [-pu[1], -pv[1], None]
 
     et = go.Scatter(x=ex, y=ey, mode='lines',
-                    line=dict(color='#aaaaaa', width=1), hoverinfo='none')
+                    line=dict(color='#ffddff', width=4), hoverinfo='none')
 
     lt = go.Scatter(
         x=[positions[n][0] for n in filtered_labels],
         y=[-positions[n][1] for n in filtered_labels],
         mode='text',
         text=[G.nodes[n]['label'].replace('\n', '<br>') for n in filtered_labels],
-        textfont=dict(size=11, color='black', family='Arial Black'),
+        textfont=dict(size=18, color='#444444', family='Arial'),
         hovertext=[G.nodes[n]['label'].replace('\n', ' ') for n in filtered_labels],
         hoverinfo='text'
     )
@@ -239,7 +254,7 @@ def build_traces(selected_nodes):
         x=[positions[n][0] for n in filtered_connectors],
         y=[-positions[n][1] for n in filtered_connectors],
         mode='markers',
-        marker=dict(size=1, color='#aaaaaa'),
+        marker=dict(size=1, color='#ffaaff'),
         hoverinfo='none'
     )
 
@@ -273,14 +288,14 @@ for u, v in G.edges():
         edge_y += [-pu[1], -pv[1], None]
 
 edge_trace = go.Scatter(x=edge_x, y=edge_y, mode='lines',
-                        line=dict(color='#aaaaaa', width=1), hoverinfo='none')
+                        line=dict(color='#dadaff', width=2), hoverinfo='none')
 
 label_trace = go.Scatter(
     x=[positions[n][0] for n in label_nodes],
     y=[-positions[n][1] for n in label_nodes],
     mode='text',
     text=[G.nodes[n]['label'].replace('\n', '<br>') for n in label_nodes],
-    textfont=dict(size=11, color='black', family='Arial Black'),
+    textfont=dict(size=16, color='black', family='Calibri'),
     hovertext=[G.nodes[n]['label'].replace('\n', ' ') for n in label_nodes],
     hoverinfo='text'
 )
@@ -289,7 +304,7 @@ click_trace = go.Scatter(
     x=[positions[n][0] for n in label_nodes],
     y=[-positions[n][1] for n in label_nodes],
     mode='markers',
-    marker=dict(size=40, color='rgba(0,0,0,0)'),  # fully transparent
+    marker=dict(size=20, color='rgba(0,0,0,0)'),  # fully transparent
     hovertext=[G.nodes[n]['label'].replace('\n', ' ') for n in label_nodes],
     hoverinfo='text',
     showlegend=False
@@ -311,7 +326,7 @@ y_max = max(all_y)
 x_min = min(all_x)
 x_max = max(all_x)
 x_pad = (x_max - x_min) * 0.05
-y_pad = (y_max - y_min) * 0.1
+y_pad = (y_max - y_min) * 0.05
 
 print("trace y range:", y_min, "to", y_max)
 print("trace x range:", x_min, "to", x_max)
@@ -328,11 +343,12 @@ fig = go.Figure(
         ),
         yaxis=dict(
             showgrid=False, zeroline=False, showticklabels=False,
-            range=[-9,0]
+            range=[y_min - y_pad, y_max + y_pad]
         ),
-        plot_bgcolor='white',
-        margin=dict(l=40, r=40, t=40, b=40),
-        height=1000,
+        plot_bgcolor='#f0f0f0',
+        paper_bgcolor='#f0f0f0',
+        margin=dict(l=10, r=10, t=10, b=10),
+        
     )
 )
 
@@ -579,12 +595,12 @@ app.layout = html.Div([
             clearable=True,
             style={'width': '400px', 'display': 'inline-block'}
         ),
-    ], style={'padding': '10px', 'backgroundColor': '#f8f8f8', 'borderBottom': '1px solid #ddd'}),
+    ], style={'padding': '10px', 'backgroundColor': '#ede8d0', 'borderBottom': '2px solid #000'}),
 
     dcc.Graph(
         id='family-tree',
         figure=fig,
-        style={'height': 'calc(90vh - 60px)'},
+        style={'height': 'calc(90vh - 20px)','backgroundColor':'#f0f0f0'},
         config={'scrollZoom': True}
     ),
     html.Div(
@@ -599,7 +615,7 @@ app.layout = html.Div([
     html.Div(id='node-data-store', style={'display': 'none'},
              children=json.dumps(node_data)),
     dcc.Store(id='panel-open', data=False)
-])
+],style={'backgroundColor':'#222200'})
 
 @app.callback(
     Output('family-tree', 'figure'),
@@ -641,9 +657,10 @@ def filter_tree(selected_person):
             xaxis=dict(showgrid=False, zeroline=False, showticklabels=False,
                        range=[x_min - x_pad, x_max + x_pad]),
             yaxis=dict(showgrid=False, zeroline=False, showticklabels=False,
-                       range=[-9, 0]),
-            plot_bgcolor='white',
-            margin=dict(l=40, r=40, t=40, b=40),
+                       range=[y_min - y_pad, y_max + y_pad]),
+            plot_bgcolor='#f0f0f0',
+            paper_bgcolor='f0f0f0',
+            margin=dict(l=20, r=20, t=20, b=20),
             height=1000,
         )
     )
