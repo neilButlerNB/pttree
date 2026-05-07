@@ -19,19 +19,18 @@ for x in fa:
         family[x[9]]={'Name':x[9],'DoB':'?','DoD':'?','Layer':int(x[5])+1,'Parent1':'','Parent2':'',1926:'',1911:'',1901:'','Marriage':'','Birth':''}
 
 
-
-# for _ in family:
-#     print(_,family[_])
+#print([x for x in family])
+    
 
 # 
 layers = Counter([family[x]['Layer'] for x in family])
+print(layers)
 toplayer = max(layers)
-print(family)
 families = {x:[] for x in layers}
 # define families as the children that belong to a couple
 # from here create a children node as an anchor for each sibling
 family_created = []
-for i in range(toplayer):
+for i in range(toplayer+1):
     for x in family:
         if family[x]['Layer']==i:
             if x not in family_created:
@@ -53,10 +52,11 @@ for i in range(toplayer):
                     tempfamily['Parent1'] = family[x]['Parent1']
                     tempfamily['Parent2'] = family[x]['Parent2']
                 families[i].append(tempfamily)
+#                 if x=='ew1':
+#                     print('XXXX',i,tempfamily)
+#                 if tempfamily['Parent2']=='ew1':
+#                     print('YYYY',i,tempfamily)
             
-
-print(families)
-
 
 positions = {}
 connections = []
@@ -64,22 +64,25 @@ position_added = []
 j = 0
 for x in family:
     if family[x]['Layer'] == 0:
-        positions[x]=((-1+j*2)*2**toplayer,8)
+        positions[x]=((-1+j*2)*2**toplayer,0)
         j+=1
         position_added.append(x)
         
-print(positions)
-    
-
-
 parent1s = []
 parent2s = []
-for i in range(toplayer):
-    print(i)
+
+print("toplayer:", toplayer)
+print("layers:", layers)
+print("families keys:", list(families.keys()))
+
+for i in range(toplayer+1):
     for x in families[i]:
+        if x['Parent2']=='ew1':
+            print(i,x)
+
         sibnode = ''.join(x['children'])
         xpos = sum([positions[y][0] for y in x['children']])/len(x['children'])
-        ypos = 8-i-1
+        ypos = i
         positions[sibnode]=(xpos,ypos)
         p1node = x['Parent1']
         p1pos = (xpos-2**(toplayer-i-2),ypos)
@@ -98,32 +101,35 @@ for i in range(toplayer):
         start = 0
         for j in range(len(x['children'])):
             if cursibs[j] in parent1s:
-                positions[cursibs[j]] = (p2pos[0]-0.5*unit,8-i)
+                positions[cursibs[j]] = (p2pos[0]-0.5*unit,i)
                 del cursibs[j]
                 start = 0
                 break
             elif cursibs[j] in parent2s:
-                positions[cursibs[j]] = (p1pos[0]+0.5*unit,8-i)
+                positions[cursibs[j]] = (p1pos[0]+0.5*unit,i)
                 del cursibs[j]
                 start = 1*unit
                 break
         for j in range(len(cursibs)):
-            positions[cursibs[j]] = (start+p1pos[0]+(0.5+j)*unit,8-i)
-        for y in families[i+1]:
-            if p1node in y['children']:
-                for thing in y['children']:
-                    if thing not in position_added:
-                        positions[thing] = (positions[p1node][0],positions[p1node][1])
-                        position_added.append(thing)
-            if p2node in y['children']:
-                for thing in y['children']:
-                    if thing not in position_added:
-                        positions[thing] = (positions[p2node][0],positions[p2node][1])
-                        position_added.append(thing)
-    print(positions)
+            positions[cursibs[j]] = (start+p1pos[0]+(0.5+j)*unit,i)
+        if i+1 in families:
+            for y in families[i+1]:
+                if p1node in y['children']:
+                    for thing in y['children']:
+                        if thing not in position_added:
+                            positions[thing] = (positions[p1node][0],positions[p1node][1])
+                            position_added.append(thing)
+                if p2node in y['children']:
+                    for thing in y['children']:
+                        if thing not in position_added:
+                            positions[thing] = (positions[p2node][0],positions[p2node][1])
+                            position_added.append(thing)
 
 
-
+print("\nLayer 7 node positions:")
+for n in family:
+    if family[n]['Layer'] == 7:
+        print(f"  {n}: {positions.get(n, 'MISSING')}")
 
 
 G = nx.Graph()
@@ -143,7 +149,7 @@ for item in family:
     if family[item]['Birth'] not in [' ','','n/a']:
         ls.append(('Birth',family[item]['Birth']))
     if item!='':
-        G.add_node(item, label=family[item]['Name']+' '+family[item]['DoB']+'-'+family[item]['DoD'],links = ls)
+        G.add_node(item, label=family[item]['Name']+'\n'+family[item]['DoB']+'-'+family[item]['DoD'],links = ls)
 
 
 
@@ -152,34 +158,38 @@ for item in families:
         for thing in x['children']:
             if x['Parent1']!='' and x['Parent2']!='':
                 G.add_node(thing+'up',label='')
-                positions[thing+'up']=(positions[thing][0],positions[thing][1]-0.5)
+                positions[thing+'up']=(positions[thing][0],positions[thing][1]+0.5)
                 G.add_edge(thing,thing+'up')
         if x['Parent1']!='' and x['Parent2']!='':
             G.add_node(x['Parent1']+'down',label='')
-            positions[x['Parent1']+'down']=(positions[x['Parent1']][0],positions[x['Parent1']][1]+0.5)
+            positions[x['Parent1']+'down']=(positions[x['Parent1']][0],positions[x['Parent1']][1]-0.5)
             G.add_edge(x['Parent1'],x['Parent1']+'down')
             G.add_node(x['Parent2']+'down',label='')
-            positions[x['Parent2']+'down']=(positions[x['Parent2']][0],positions[x['Parent2']][1]+0.5)
+            positions[x['Parent2']+'down']=(positions[x['Parent2']][0],positions[x['Parent2']][1]-0.5)
             G.add_edge(x['Parent2'],x['Parent2']+'down')
             G.add_edge(x['Parent1']+'down',x['Parent2']+'down')
 
 for x in family:
     if family[x]['Layer']==0:
-        positions[x] = (positions[x][0]/2,8)
-        positions[x+'up'] = (positions[x][0],7.5)
+        positions[x] = (positions[x][0]/2,0)
+        positions[x+'up'] = (positions[x][0],0.5)
 
 
-positions['pb1'] = (-16,8)
-positions['pb1up'] = (-16,7.5)
-positions['tb1'] = (12,8)
-positions['tb1up'] = (12,7.5)
-positions['nb1'] = (-28,7)
-positions['nb1down'] = (-28,7.5)
-positions['nb1up'] = (-28,6.5)
-positions['ab1'] = (-36,7)
-positions['ab1up'] = (-36,6.5)
+positions['pb1'] = (-16,0)
+positions['pb1up'] = (-16,0.5)
+positions['tb1'] = (12,0)
+positions['tb1up'] = (12,0.5)
+positions['nb1'] = (-28,1)
+positions['nb1down'] = (-28,0.5)
+positions['nb1up'] = (-28,1.5)
+positions['ab1'] = (-36,1)
+positions['ab1up'] = (-36,1.5)
 
-positions = {x:(-positions[x][1],positions[x][0]) for x in positions}
+
+#print(positions['ew1'])
+#print(families['ew1'])
+
+positions = {x:(positions[x][1],positions[x][0]) for x in positions}
 
 label_nodes =     [n for n in G.nodes if G.nodes[n].get('label', '') != '' and positions.get(n)]
 connector_nodes = [n for n in G.nodes if G.nodes[n].get('label', '') == '' and positions.get(n)]
@@ -223,6 +233,24 @@ def get_ancestors_and_family(G, family, person_id):
 
     return ancestors
 
+def make_shapes(filtered_labels, box_width=0.6, box_height=6):
+    shapes = []
+    for n in filtered_labels:
+        x = positions[n][0]
+        y = positions[n][1]
+        shapes.append(dict(
+            type='rect',
+            x0=x - box_width/2,
+            x1=x + box_width/2,
+            y0=y - box_height/2,
+            y1=y + box_height/2,
+            fillcolor='#fafaff',
+            line=dict(color='#fafaff', width=1),
+            layer='below'
+        ))
+    return shapes
+
+
 def build_traces(selected_nodes):
     """Build traces showing only selected_nodes and edges between them."""
     filtered_labels = [n for n in label_nodes if n in selected_nodes]
@@ -235,14 +263,14 @@ def build_traces(selected_nodes):
         pv = positions.get(v)
         if pu and pv and u in selected_nodes and v in selected_nodes:
             ex += [pu[0], pv[0], None]
-            ey += [-pu[1], -pv[1], None]
+            ey += [pu[1], pv[1], None]
 
     et = go.Scatter(x=ex, y=ey, mode='lines',
-                    line=dict(color='#ffddff', width=4), hoverinfo='none')
+                    line=dict(color='#fafafa', width=8), hoverinfo='none')
 
     lt = go.Scatter(
         x=[positions[n][0] for n in filtered_labels],
-        y=[-positions[n][1] for n in filtered_labels],
+        y=[positions[n][1] for n in filtered_labels],
         mode='text',
         text=[G.nodes[n]['label'].replace('\n', '<br>') for n in filtered_labels],
         textfont=dict(size=18, color='#444444', family='Arial'),
@@ -252,23 +280,28 @@ def build_traces(selected_nodes):
 
     ct = go.Scatter(
         x=[positions[n][0] for n in filtered_connectors],
-        y=[-positions[n][1] for n in filtered_connectors],
+        y=[positions[n][1] for n in filtered_connectors],
         mode='markers',
-        marker=dict(size=1, color='#ffaaff'),
+        marker=dict(size=8, color='#fafafa'),
         hoverinfo='none'
     )
 
     kt = go.Scatter(
         x=[positions[n][0] for n in filtered_labels],
-        y=[-positions[n][1] for n in filtered_labels],
+        y=[positions[n][1] for n in filtered_labels],
         mode='markers',
-        marker=dict(size=40, color='rgba(0,0,0,0)'),
+        marker=dict(
+            size=1,
+            color='rgba(0,0,0,0)',
+        ),
         hovertext=[G.nodes[n]['label'].replace('\n', ' ') for n in filtered_labels],
         hoverinfo='text',
         showlegend=False
     )
 
-    return et, ct, lt, kt, filtered_labels
+    shapes = make_shapes(filtered_labels, box_width, box_height)
+
+    return et, ct, kt, lt, filtered_labels, shapes
 
 
 
@@ -285,14 +318,14 @@ for u, v in G.edges():
     pv = positions.get(v)
     if pu and pv:
         edge_x += [pu[0], pv[0], None]
-        edge_y += [-pu[1], -pv[1], None]
+        edge_y += [pu[1], pv[1], None]
 
 edge_trace = go.Scatter(x=edge_x, y=edge_y, mode='lines',
-                        line=dict(color='#dadaff', width=2), hoverinfo='none')
+                        line=dict(color='#fafaff', width=8), hoverinfo='none')
 
 label_trace = go.Scatter(
     x=[positions[n][0] for n in label_nodes],
-    y=[-positions[n][1] for n in label_nodes],
+    y=[positions[n][1] for n in label_nodes],
     mode='text',
     text=[G.nodes[n]['label'].replace('\n', '<br>') for n in label_nodes],
     textfont=dict(size=16, color='black', family='Calibri'),
@@ -302,9 +335,9 @@ label_trace = go.Scatter(
 
 click_trace = go.Scatter(
     x=[positions[n][0] for n in label_nodes],
-    y=[-positions[n][1] for n in label_nodes],
+    y=[positions[n][1] for n in label_nodes],
     mode='markers',
-    marker=dict(size=20, color='rgba(0,0,0,0)'),  # fully transparent
+    marker=dict(size=40, color='rgba(0,0,0,0)'),  # fully transparent
     hovertext=[G.nodes[n]['label'].replace('\n', ' ') for n in label_nodes],
     hoverinfo='text',
     showlegend=False
@@ -312,9 +345,9 @@ click_trace = go.Scatter(
 
 connector_trace = go.Scatter(
     x=[positions[n][0] for n in connector_nodes],
-    y=[-positions[n][1] for n in connector_nodes],
+    y=[positions[n][1] for n in connector_nodes],
     mode='markers',
-    marker=dict(size=1, color='#aaaaaa'),
+    marker=dict(size=8, color='#fafaff'),
     hoverinfo='none'
 )
 
@@ -331,23 +364,43 @@ y_pad = (y_max - y_min) * 0.05
 print("trace y range:", y_min, "to", y_max)
 print("trace x range:", x_min, "to", x_max)
 
+# Show the middle third of the tree on load
+x_centre = (x_max + x_min) / 2
+y_centre = (y_max + y_min) / 2
+x_half = (x_max - x_min) / 1.5   # divide by 6 = show 1/3 of width
+y_half = (y_max - y_min) / 3
+
+initial_x_range = [x_min-0.5, x_half]
+initial_y_range = [y_centre - y_half, y_centre + y_half]
+
+print("initial_x_range:", initial_x_range)
+print("initial_y_range:", initial_y_range)
+
+print("initial x range:", initial_x_range)
+print("initial y range:", initial_y_range)
+
+
+
+
 
 fig = go.Figure(
-    data=[edge_trace, connector_trace, label_trace, click_trace],
+    data=[edge_trace, connector_trace, click_trace, label_trace],
     layout=go.Layout(
         showlegend=False,
         hovermode='closest',
+        shapes=make_shapes(label_nodes),
         xaxis=dict(
             showgrid=False, zeroline=False, showticklabels=False,
-            range=[x_min - x_pad, x_max + x_pad]
+            range=initial_x_range
         ),
         yaxis=dict(
             showgrid=False, zeroline=False, showticklabels=False,
-            range=[y_min - y_pad, y_max + y_pad]
+            range=initial_y_range
         ),
         plot_bgcolor='#f0f0f0',
         paper_bgcolor='#f0f0f0',
         margin=dict(l=10, r=10, t=10, b=10),
+        dragmode = 'pan',
         
     )
 )
@@ -568,14 +621,14 @@ full_html = (
     + "</body>\n</html>\n"
 )
 
-with open('family_tree.html', 'w', encoding='utf-8') as f:
-    f.write(full_html)
+# with open('family_tree.html', 'w', encoding='utf-8') as f:
+#     f.write(full_html)
+# 
+# print("Saved to family_tree.html")
 
-print("Saved to family_tree.html")
 
 
-
-app = Dash(__name__)
+app = Dash(__name__, title='PT Family Tree')
 
 person_options = [
     {'label': family[n]['Name'].replace('\n', ' '), 'value': n}
@@ -586,7 +639,7 @@ person_options.sort(key=lambda x: x['label'])
 app.layout = html.Div([
     # Filter bar at the top
     html.Div([
-        html.Label('Show ancestors of: ', style={'marginRight': '10px', 'fontWeight': 'bold'}),
+        html.Label('Show ancestors of: ', style={'marginRight': '10px', 'fontWeight': 'bold','font-family':'Arial',}),
         dcc.Dropdown(
             id='person-filter',
             options=person_options,
@@ -600,7 +653,7 @@ app.layout = html.Div([
     dcc.Graph(
         id='family-tree',
         figure=fig,
-        style={'height': 'calc(90vh - 20px)','backgroundColor':'#f0f0f0'},
+        style={'height': 'calc(90vh - 5px)','width':'calc(150vw-5px)','backgroundColor':'#f0f0f0'},
         config={'scrollZoom': True}
     ),
     html.Div(
@@ -621,7 +674,7 @@ app.layout = html.Div([
     Output('family-tree', 'figure'),
     Output('node-data-store', 'children'),
     Input('person-filter', 'value'),
-    prevent_initial_call=False
+    prevent_initial_call=True
 )
 
 def filter_tree(selected_person):
@@ -629,9 +682,6 @@ def filter_tree(selected_person):
         visible = set(G.nodes)
     else:
         ancestors = get_ancestors_and_family(G, family, selected_person)
-        print("Selected:", selected_person)
-        print("Ancestors found:", ancestors)
-        
         visible = set(ancestors)
         changed = True
         while changed:
@@ -643,25 +693,36 @@ def filter_tree(selected_person):
                         visible.add(n)
                         changed = True
 
-        print("Visible nodes:", visible)
-        print("Label nodes in visible:", [n for n in label_nodes if n in visible])
+    et, ct, kt, lt, fl, shapes = build_traces(visible)
 
-    et, ct, lt, kt, fl = build_traces(visible)
-    print("Filtered label count:", len(fl))
+    # Recalculate ranges from filtered nodes only
+    filtered_x = [positions[n][0] for n in fl if positions.get(n)]
+    filtered_y = [positions[n][1] for n in fl if positions.get(n)]
+
+    if filtered_x and filtered_y:
+        fx_min, fx_max = min(filtered_x), max(filtered_x)
+        fy_min, fy_max = min(filtered_y), max(filtered_y)
+        fx_pad = max((fx_max - fx_min) * 0.1, 2)  # minimum padding of 2
+        fy_pad = max((fy_max - fy_min) * 0.1, 2)
+    else:
+        fx_min, fx_max = x_min, x_max
+        fy_min, fy_max = y_min, y_max
+        fx_pad, fy_pad = x_pad, y_pad
 
     new_fig = go.Figure(
-        data=[et, ct, lt, kt],
+        data=[et, ct, kt, lt],
         layout=go.Layout(
             showlegend=False,
             hovermode='closest',
+            shapes=shapes,
             xaxis=dict(showgrid=False, zeroline=False, showticklabels=False,
-                       range=[x_min - x_pad, x_max + x_pad]),
+                       range=[fx_min - fx_pad, fx_max + fx_pad]),
             yaxis=dict(showgrid=False, zeroline=False, showticklabels=False,
-                       range=[y_min - y_pad, y_max + y_pad]),
+                       range=[fy_min - fy_pad, fy_max + fy_pad]),
             plot_bgcolor='#f0f0f0',
-            paper_bgcolor='f0f0f0',
+            paper_bgcolor='#f0f0f0',
             margin=dict(l=20, r=20, t=20, b=20),
-            height=1000,
+            dragmode = 'pan',
         )
     )
 
@@ -696,7 +757,7 @@ def manage_panel(clickData, close_clicks, node_data_json, panel_open):
     if triggered == 'family-tree' and clickData:
         pt = clickData['points'][0]
 
-        if pt.get('curveNumber') != 3:
+        if pt.get('curveNumber') != 2:
             from dash.exceptions import PreventUpdate
             raise PreventUpdate
 
@@ -725,6 +786,9 @@ def manage_panel(clickData, close_clicks, node_data_json, panel_open):
     from dash.exceptions import PreventUpdate
     raise PreventUpdate
 
+
+for n in label_nodes[:6]:
+    print(n, positions[n])
 
 if __name__ == '__main__':
     app.run(debug=False, host='127.0.0.1', port=8080)
